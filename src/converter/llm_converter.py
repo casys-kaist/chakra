@@ -874,16 +874,16 @@ class LLMConverter:
                                 
                                 encode_message(g, comp_node)
 
-                                # Send KV cache after each kv_proj.
+                                # Send the KV cache after each layer that carries its size.
                                 # comm_size comes from the trace's comm_size
                                 # column, which the frontend fills with the
-                                # per-layer, per-rank K+V bytes. It used to read
+                                # per-layer, per-rank KV bytes. It used to read
                                 # output_memory_size, i.e. the whole QKV
                                 # activation, which shipped Q as well and
                                 # overstated the transfer by
                                 # (q_dim + 2*kv_dim) / (2*kv_dim) -- 3x for
                                 # Llama-3.1-8B -- and ignored kv_cache_dtype.
-                                if "v_proj" in layers[layer_num].name and layers[layer_num].comm_size > 0:
+                                if layers[layer_num].comm_type == "NONE" and layers[layer_num].comm_size > 0:
                                     send_kv_node = self.get_comm_node(
                                         is_send=True,
                                         layer_name="kv_proj",
